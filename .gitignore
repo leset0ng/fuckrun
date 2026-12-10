@@ -1,1 +1,11 @@
-evidence**/**
+.gradle/
+build/
+app/build/
+local.properties
+evidence/work/jadx/
+evidence/work/jadx_fallback/
+evidence/work/core_fallback/
+evidence/work/locfb/
+evidence/work/raw/
+evidence/work/settle_fallback/
+evidence/base.apk
