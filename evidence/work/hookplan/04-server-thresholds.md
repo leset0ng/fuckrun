@@ -25,10 +25,10 @@
 
 ## 对假轨迹参数的约束
 
-生成引擎（app/src/main/kotlin/io/github/leset0ng/fuckrun/engine/RouteGenerator.kt）参数：
+生成引擎（app/src/main/kotlin/io/github/leset0ng/fuckrun/engine/RouteWalker.kt）参数：
 
-- 步频 166±7 spm → 远低于总平均 188 / 分段 198 触发线 ✅
-- 步幅 ≈ 60/166×速度 ≈ 0.92 m（速度 2.55 m/s 时）→ 低于总平均 1.4 m / 分段 1.5 m 触发线 ✅
+- 步频 168±3 spm → 远低于总平均 188 / 分段 198 触发线 ✅
+- 步幅固定 0.92 m（`strideMeters`，步数 = 累计距离 / 0.92）→ 低于总平均 1.4 m / 分段 1.5 m 触发线 ✅
 - 安全余量充足；即使加上抖动，也不会触碰 6 个阈值中的任何一个。
 
 注意：触发条件是"次数 >3"，意味着单段偶尔越线也安全，但我们的参数根本不越线。
