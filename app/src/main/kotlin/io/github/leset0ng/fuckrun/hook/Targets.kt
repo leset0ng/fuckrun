@@ -40,7 +40,7 @@ class Targets(private val loader: ClassLoader, private val log: (String) -> Unit
     val recorderStartRun = trackRecorder?.findMethod("startRun", 0)
     val recorderStopRun = trackRecorder?.findMethod("stopRun", 0)
     val recorderPauseRun = trackRecorder?.let { cls ->
-        cls.findMethod("pauseRun", 1) ?: cls.findMethod("pauseRun", 0)
+        cls.findMethod("pauseRun", 0) ?: cls.findMethod("pauseRun", 1)
     }
     val recorderResumeRun = trackRecorder?.findMethod("resumeRun", 0)
 
