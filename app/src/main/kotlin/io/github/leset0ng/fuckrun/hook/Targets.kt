@@ -19,6 +19,12 @@ class Targets(private val loader: ClassLoader, private val log: (String) -> Unit
         (declaredMethods + methods).distinct()
             .filter { it.name == name && it.parameterTypes.size == paramCount }
             .firstOrNull()
+            ?.apply {
+                // Targets like handlePlatformLocation are PRIVATE; reflective invoke()
+                // throws IllegalAccessException without this, which TrackDriver.pump
+                // used to swallow silently (the track never moved).
+                isAccessible = true
+            }
             .also { if (it == null) log("missing method $canonicalName#$name/$paramCount") }
 
     private fun Class<*>.findConstructor(paramCount: Int): Constructor<*>? =

@@ -19,6 +19,9 @@ import java.lang.reflect.Method
  *  -> RuntimeCheatMonitor.onRunStarted (capture baseline steps) -> running
  */
 object TrackDriver {
+    /** Set by RunHooks; routes diagnostics into the LSPosed log. */
+    @Volatile var log: ((String) -> Unit)? = null
+
     @Volatile var runActive = false
         private set
 
@@ -38,11 +41,20 @@ object TrackDriver {
     fun configure(context: Context, fenceId: Long?, planId: Long?, targetDistance: Double) {
         Thread {
             try {
-                val cfg = AppConfig.load(context, fenceId, planId) ?: return@Thread
+                val cfg = AppConfig.load(context, fenceId, planId)
+                if (cfg == null) {
+                    log?.invoke("TrackDriver: config load FAILED (fenceId=$fenceId planId=$planId) " +
+                        "-- no walker, real GPS will pass through / giveUp in 40s")
+                    return@Thread
+                }
                 val target = if (targetDistance > 0) targetDistance else deriveTarget(cfg)
                 walker = RouteWalker(cfg.fence, target, deriveSpeed(cfg))
                 walkerReady = true
-            } catch (_: Throwable) {
+                log?.invoke("TrackDriver: walker ready fence=${cfg.fence.fenceId} " +
+                    "cps=${cfg.fence.checkpoints.size} unordered=${cfg.fence.unordered} " +
+                    "target=$target speed=${deriveSpeed(cfg)}")
+            } catch (t: Throwable) {
+                log?.invoke("TrackDriver: configure failed: $t")
             }
         }.start()
     }
@@ -71,7 +83,14 @@ object TrackDriver {
     fun begin(manager: Any?, handle: Method?) {
         appLocMgrRef = manager?.let { WeakReference(it) }
         handleMethod = handle
+        if (handle == null) {
+            log?.invoke("TrackDriver: begin with NULL handleMethod -- pump can never emit")
+        } else if (!handle.isAccessible) {
+            // Belt and braces: pump() reflects into a private app method.
+            handle.isAccessible = true
+        }
         emitActive = true
+        log?.invoke("TrackDriver: begin (manager=${manager != null}, handle=${handle != null})")
         mainHandler.removeCallbacks(ticker)
         mainHandler.removeCallbacks(giveUp)
         mainHandler.postDelayed(ticker, 500)
@@ -84,6 +103,7 @@ object TrackDriver {
         if (!walkerReady) {
             emitActive = false
             mainHandler.removeCallbacks(ticker)
+            log?.invoke("TrackDriver: giveUp -- config never loaded in 40s, back to real GPS")
         }
     }
 
@@ -124,7 +144,8 @@ object TrackDriver {
         val method = handleMethod ?: return
         try {
             method.invoke(mgr, Location("gps"))
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            log?.invoke("TrackDriver: pump invoke FAILED: $t")
         }
     }
 

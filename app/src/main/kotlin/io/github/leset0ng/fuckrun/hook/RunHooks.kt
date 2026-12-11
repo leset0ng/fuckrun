@@ -169,6 +169,8 @@ class RunHooks(
     // D. fake track + step injection
     // ---------------------------------------------------------------
     private fun installTrackHooks() {
+        TrackDriver.log = { msg -> module.log(android.util.Log.INFO, TAG, msg) }
+
         // Capture run parameters from the start intent (12-arg private method).
         install(targets.startForegroundLocation, "track.startForegroundLocation", Hooker { chain ->
             val result = chain.proceed()
